@@ -57,6 +57,12 @@ dependencies:
   # Cryptographic Hashing - SHA-256 with Salt
   crypto: ^3.0.5
 
+  # Real-Time Cloud Sync (Firebase)
+  firebase_core: ^3.8.1
+  firebase_auth: ^5.3.4
+  cloud_firestore: ^5.5.1
+  http: ^1.2.2
+
   cupertino_icons: ^1.0.8
 
 dev_dependencies:

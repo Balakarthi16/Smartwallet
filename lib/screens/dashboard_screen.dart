@@ -8,7 +8,12 @@ import '../widgets/transaction_tile.dart';
 import '../widgets/financial_chart.dart';
 import '../theme/app_colors.dart';
 import '../utils/breakpoints.dart';
+import 'add_income_screen.dart';
+import 'ai_assistant_screen.dart';
+import 'notifications_screen.dart';
+import 'payment_screen.dart';
 import 'profile_screen.dart';
+import 'savings_goals_screen.dart';
 import 'security_screen.dart';
 import 'settings_screen.dart';
 
@@ -288,10 +293,60 @@ class DashboardScreen extends StatelessWidget {
         ),
         _buildQuickAction(
           context,
+          label: 'Add Income',
+          icon: Icons.account_balance_wallet_outlined,
+          color: AppColors.income,
+          onTap: () => Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => const AddIncomeScreen()),
+          ),
+        ),
+        _buildQuickAction(
+          context,
           label: 'Budgets',
           icon: Icons.pie_chart_outline,
           color: AppColors.primary,
           onTap: () => onNavigateTab(2), // Navigate to Budget Tab
+        ),
+        _buildQuickAction(
+          context,
+          label: 'Savings Goals',
+          icon: Icons.savings_outlined,
+          color: AppColors.income,
+          onTap: () => Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => const SavingsGoalsScreen()),
+          ),
+        ),
+        _buildQuickAction(
+          context,
+          label: 'AI Assistant',
+          icon: Icons.auto_awesome_outlined,
+          color: AppColors.violet,
+          onTap: () => Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => const AiAssistantScreen()),
+          ),
+        ),
+        _buildQuickAction(
+          context,
+          label: 'Payments',
+          icon: Icons.payment_outlined,
+          color: AppColors.info,
+          onTap: () => Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => const PaymentScreen()),
+          ),
+        ),
+        _buildQuickAction(
+          context,
+          label: 'Notifications',
+          icon: Icons.notifications_outlined,
+          color: AppColors.warning,
+          onTap: () => Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => const NotificationsScreen()),
+          ),
         ),
         _buildQuickAction(
           context,

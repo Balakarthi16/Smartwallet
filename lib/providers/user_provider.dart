@@ -1,12 +1,15 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:uuid/uuid.dart';
 import '../models/user_model.dart';
+import '../services/firebase_sync_service.dart';
 import '../services/storage_service.dart';
 import '../services/encryption_service.dart';
 
 class UserProvider extends ChangeNotifier {
   final StorageService _storageService = StorageService();
   final EncryptionService _encryptionService = EncryptionService();
+  final FirebaseSyncService _syncService = FirebaseSyncService();
 
   UserModel? _user;
   bool _isLoggedIn = false;
@@ -49,6 +52,16 @@ class UserProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
+      String userId = const Uuid().v4();
+      if (_syncService.isAvailable) {
+        final cred = await FirebaseAuth.instance.createUserWithEmailAndPassword(
+          email: email.trim().toLowerCase(),
+          password: password,
+        );
+        await cred.user?.updateDisplayName(fullName.trim());
+        userId = cred.user?.uid ?? userId;
+      }
+
       final salt = _encryptionService.generateSalt();
       final hash = _encryptionService.hashPassword(password, salt);
 
@@ -59,7 +72,7 @@ class UserProvider extends ChangeNotifier {
       );
 
       _user = UserModel(
-        id: const Uuid().v4(),
+        id: userId,
         fullName: fullName.trim(),
         email: email.trim().toLowerCase(),
         monthlyIncome: 40000.0,
@@ -87,6 +100,33 @@ class UserProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
+      if (_syncService.isAvailable) {
+        try {
+          final cred = await FirebaseAuth.instance.signInWithEmailAndPassword(
+            email: email.trim().toLowerCase(),
+            password: password,
+          );
+          final fbUser = cred.user;
+          _user = UserModel(
+            id: fbUser?.uid ?? const Uuid().v4(),
+            fullName: fbUser?.displayName ?? 'SmartWallet User',
+            email: fbUser?.email ?? email.trim().toLowerCase(),
+            monthlyIncome: 40000.0,
+            currencySymbol: _currencySymbol,
+          );
+          await _storageService.saveUserProfile(_user!);
+          await _storageService.setLoggedIn(true);
+          _isLoggedIn = true;
+          _isLoading = false;
+          notifyListeners();
+          return null;
+        } on FirebaseAuthException catch (e) {
+          _isLoading = false;
+          notifyListeners();
+          return e.message ?? 'Login failed. Please check your email and password.';
+        }
+      }
+
       final creds = _storageService.getUserCredentials();
 
       if (creds == null) {

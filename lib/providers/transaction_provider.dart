@@ -1,9 +1,13 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import '../models/transaction_model.dart';
+import '../services/firebase_sync_service.dart';
 import '../services/storage_service.dart';
 
 class TransactionProvider extends ChangeNotifier {
   final StorageService _storageService = StorageService();
+  final FirebaseSyncService _syncService = FirebaseSyncService();
+  StreamSubscription<List<TransactionModel>>? _cloudSub;
 
   List<TransactionModel> _transactions = [];
   bool _isLoading = false;
@@ -30,6 +34,32 @@ class TransactionProvider extends ChangeNotifier {
 
     _isLoading = false;
     notifyListeners();
+
+    await _startCloudSync();
+  }
+
+  Future<void> _startCloudSync() async {
+    if (!_syncService.isAvailable) return;
+    await _syncService.ensureSignedIn();
+    await _cloudSub?.cancel();
+    _cloudSub = _syncService.watchTransactions()?.listen((cloudItems) async {
+      if (cloudItems.isEmpty && _transactions.isNotEmpty) {
+        for (final tx in _transactions) {
+          await _syncService.upsertTransaction(tx);
+        }
+        return;
+      }
+      _transactions = cloudItems;
+      _sortTransactions();
+      await _storageService.saveTransactions(_transactions);
+      notifyListeners();
+    });
+  }
+
+  @override
+  void dispose() {
+    _cloudSub?.cancel();
+    super.dispose();
   }
 
   void _sortTransactions() {
@@ -124,6 +154,7 @@ class TransactionProvider extends ChangeNotifier {
     _sortTransactions();
     await _storageService.saveTransactions(_transactions);
     notifyListeners();
+    await _syncService.upsertTransaction(transaction);
   }
 
   Future<void> updateTransaction(TransactionModel transaction) async {
@@ -133,6 +164,7 @@ class TransactionProvider extends ChangeNotifier {
       _sortTransactions();
       await _storageService.saveTransactions(_transactions);
       notifyListeners();
+      await _syncService.upsertTransaction(transaction);
     }
   }
 
@@ -140,6 +172,7 @@ class TransactionProvider extends ChangeNotifier {
     _transactions.removeWhere((t) => t.id == id);
     await _storageService.saveTransactions(_transactions);
     notifyListeners();
+    await _syncService.deleteTransaction(id);
   }
 
   // Filter setters
